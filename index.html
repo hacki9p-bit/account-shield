@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title id="page-title">درع الحسابات</title>
+  <meta name="description" id="meta-desc" content="أداة تدقيق أمان الحسابات وفحص الروابط محلياً" />
+  <meta name="theme-color" id="meta-theme" content="#0ea5e9" />
+  <link rel="icon" id="favicon-link" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>" />
+  <style>
+    :root {
+      --accent: #0ea5e9;
+      --bg: #070b14;
+      --card: #101829;
+      --card-soft: #162238;
+      --border: #243352;
+      --text: #eef4ff;
+      --muted: #93a6c9;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 84px; }
+    .container { max-width: 680px; margin: 0 auto; padding: 12px; display: grid; gap: 14px; }
+
+    .marquee-wrap {
+      background: linear-gradient(90deg, rgba(14,165,233,.18), rgba(14,165,233,.08));
+      border-bottom: 1px solid var(--border);
+      overflow: hidden; white-space: nowrap; padding: 8px 0; font-size: 13px; color: var(--text);
+    }
+    .marquee-text {
+      display: inline-block; padding-left: 100%;
+      animation: marquee 18s linear infinite;
+    }
+    @keyframes marquee {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+
+    .header {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px;
+    }
+    .app-icon {
+      width: 56px; height: 56px; border-radius: 16px; background: var(--accent);
+      display: grid; place-items: center; font-size: 26px; overflow: hidden; flex-shrink: 0;
+      color: #04111d; font-weight: 800; box-shadow: 0 6px 18px rgba(0,0,0,.35); user-select: none;
+    }
+    .app-icon img { width: 100%; height: 100%; object-fit: cover; }
+    .header-info { flex: 1; min-width: 0; }
+    .header-info h1 { margin: 0; font-size: 20px; line-height: 1.3; }
+    .header-info p { margin: 6px 0 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
+
+    .slider {
+      position: relative; border-radius: 16px; overflow: hidden;
+      border: 1px solid var(--border); background: #0c1322; height: 155px;
+    }
+    .slider img { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity .4s ease; }
+    .slider-caption {
+      position: absolute; bottom: 0; right: 0; left: 0;
+      background: linear-gradient(transparent, rgba(7,11,20,.9));
+      padding: 18px 12px 10px; font-size: 13px; font-weight: 600;
+    }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 16px; display: grid; gap: 12px;
+    }
+    .section-title { margin: 0; font-size: 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .muted { color: var(--muted); font-size: 13px; margin: 0; line-height: 1.5; }
+    input, textarea, select {
+      width: 100%; border-radius: 12px; border: 1px solid var(--border);
+      background: #0a101d; color: var(--text); padding: 11px 12px; font-size: 14px; outline: none;
+    }
+    input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+    button {
+      border: none; border-radius: 12px; padding: 11px 14px; font-size: 14px;
+      font-weight: 700; cursor: pointer; background: var(--card-soft); color: var(--text);
+      transition: transform .1s ease, opacity .15s ease;
+    }
+    button:active { transform: scale(.98); }
+    button.primary { background: var(--accent); color: #05111e; }
+    button.danger { background: rgba(239,68,68,.2); color: #fca5a5; border: 1px solid rgba(239,68,68,.35); }
+    button.small { padding: 7px 10px; font-size: 12px; border-radius: 9px; }
+
+    .platforms { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .plat-btn {
+      display: flex; align-items: center; gap: 10px; text-align: right;
+      background: var(--card-soft); border: 1px solid var(--border); padding: 12px; border-radius: 14px;
+    }
+    .plat-btn.active { border-color: var(--accent); background: rgba(14,165,233,.14); }
+    .plat-icon {
+      width: 38px; height: 38px; border-radius: 10px; background: #0a101d;
+      display: grid; place-items: center; font-size: 18px; overflow: hidden; flex-shrink: 0;
+    }
+    .plat-icon img { width: 100%; height: 100%; object-fit: cover; }
+
+    .score-head { display: flex; justify-content: space-between; align-items: center; }
+    .badge {
+      display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px;
+      font-size: 12px; font-weight: 700;
+    }
+    .ok { background: rgba(34,197,94,.18); color: #86efac; }
+    .warn { background: rgba(245,158,11,.18); color: #fcd34d; }
+    .bad { background: rgba(239,68,68,.18); color: #fca5a5; }
+    .bar { height: 12px; border-radius: 999px; background: #0a101d; overflow: hidden; border: 1px solid var(--border); }
+    .bar > div { height: 100%; background: var(--accent); transition: width .25s ease; }
+
+    .step-item {
+      background: #0a101d; border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: grid; gap: 8px;
+    }
+    .step-row { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+    .step-row input[type=checkbox] { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); flex-shrink: 0; }
+    .howto-box {
+      background: rgba(14,165,233,.09); border-right: 3px solid var(--accent);
+      padding: 10px 12px; border-radius: 8px; font-size: 13px; line-height: 1.55; color: #dbeafe;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .admin-block {
+      background: #0a101d; border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: grid; gap: 10px;
+    }
+    .admin-label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+    .preview-mini {
+      width: 48px; height: 48px; border-radius: 12px; background: var(--card-soft);
+      border: 1px solid var(--border); display: grid; place-items: center; overflow: hidden; font-size: 22px; flex-shrink: 0;
+    }
+    .preview-mini img { width: 100%; height: 100%; object-fit: cover; }
+    .row-flex { display: flex; align-items: center; gap: 10px; }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; right: 0; left: 0;
+      background: rgba(10,16,29,.96); backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(2, 1fr); padding: 8px; gap: 6px; z-index: 40;
+    }
+    .bottom-nav.owner-mode { grid-template-columns: repeat(3, 1fr); }
+    .nav-btn {
+      background: transparent; color: var(--muted); padding: 8px 6px; border-radius: 12px;
+      display: grid; justify-items: center; gap: 3px; font-size: 12px;
+    }
+    .nav-btn.active { background: rgba(14,165,233,.16); color: var(--accent); }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(4,7,14,.85); backdrop-filter: blur(6px);
+      z-index: 120; display: grid; place-items: center; padding: 18px;
+    }
+    .modal-card {
+      max-width: 390px; width: 100%; background: var(--card); border: 1px solid var(--border);
+      border-radius: 18px; padding: 20px; display: grid; gap: 12px;
+    }
+    .maintenance-overlay {
+      position: fixed; inset: 0; background: #070b14; z-index: 100;
+      display: grid; place-items: center; padding: 24px; text-align: center;
+    }
+    .maintenance-card {
+      max-width: 400px; width: 100%; background: var(--card); border: 1px solid var(--border);
+      border-radius: 20px; padding: 28px 20px; display: grid; gap: 12px; justify-items: center;
+    }
+    .status-pill { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: rgba(34,197,94,.16); color: #86efac; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <div class="marquee-wrap" id="marquee-bar">
+    <div class="marquee-text" id="marquee-content">مرحباً بك في درع الحسابات — افحص أمان حساباتك والروابط قبل فتحها</div>
+  </div>
+
+  <div class="container">
+    <header class="header">
+      <div class="app-icon" id="app-icon-box" title="درع الحسابات">🛡️</div>
+      <div class="header-info">
+        <h1 id="app-name">درع الحسابات</h1>
+        <p id="app-desc">أداة تدقيق أمان الحسابات وفحص الروابط محلياً بدون طلب كلمات سر.</p>
+      </div>
+    </header>
+
+    <div class="slider" id="hero-slider">
+      <img id="slider-img" src="https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=900&q=80" alt="banner" />
+      <div class="slider-caption" id="slider-caption">حماية حساباتك تبدأ من خطوات بسيطة</div>
+    </div>
+
+    <section id="tab-audit" style="display:grid; gap:14px;">
+      <div class="card">
+        <h2 class="section-title">اختر المنصة لفحص الأمان</h2>
+        <div class="platforms" id="platforms-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="score-head">
+          <strong id="selected-plat-title">نسبة أمان الحساب</strong>
+          <span class="badge warn" id="score-badge">0%</span>
+        </div>
+        <div class="bar"><div id="score-bar" style="width:0%"></div></div>
+        <p class="muted">أجب عن الأسئلة التالية حسب إعدادات حسابك الحقيقية (لا نطلب كلمة المرور).</p>
+        <div id="steps-list" style="display:grid; gap:10px;"></div>
+      </div>
+    </section>
+
+    <section id="tab-links" class="hidden">
+      <div class="card">
+        <h2 class="section-title">فحص الروابط قبل فتحها</h2>
+        <p class="muted">الصق الرابط بالأسفل ليتم تحليله محلياً وكشف العلامات المشبوهة.</p>
+        <input id="url-input" type="url" placeholder="https://example.com" />
+        <button class="primary" id="check-url-btn">فحص الرابط الآن</button>
+        <div id="url-result"></div>
+      </div>
+    </section>
+
+    <section id="tab-admin" class="hidden" style="display:grid; gap:14px;">
+      <div class="card">
+        <div class="section-title">
+          <h2 style="margin:0; font-size:16px;">لوحة التحكم (المالك)</h2>
+          <span class="status-pill" id="owner-email-badge">متصل</span>
+        </div>
+        <p class="muted">أي تعديل تحفظه هنا يُرفع إلى Firestore ويظهر للجميع فوراً.</p>
+
+        <div class="admin-block">
+          <strong>1. هوية التطبيق والصورة بجانب الاسم</strong>
+          <div>
+            <label class="admin-label">اسم التطبيق</label>
+            <input id="cfg-name" type="text" />
+          </div>
+          <div>
+            <label class="admin-label">وصف التطبيق (يظهر تحت الاسم)</label>
+            <textarea id="cfg-desc" rows="2"></textarea>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label class="admin-label">اللون الرئيسي</label>
+              <input id="cfg-accent" type="color" style="height:44px; padding:4px;" />
+            </div>
+            <div>
+              <label class="admin-label">لون الخلفية</label>
+              <input id="cfg-bg" type="color" style="height:44px; padding:4px;" />
+            </div>
+          </div>
+          <div>
+            <label class="admin-label">الصورة بجانب اسم التطبيق (رابط صورة أو إيموجي)</label>
+            <div class="row-flex">
+              <div class="preview-mini" id="prev-header-icon">🛡️</div>
+              <input id="cfg-header-icon" type="text" placeholder="مثال: 🔐 أو https://..." />
+            </div>
+          </div>
+          <div>
+            <label class="admin-label">أو اختر صورة من جهازك مباشرة</label>
+            <input id="cfg-header-file" type="file" accept="image/*" />
+          </div>
+        </div>
+
+        <div class="admin-block">
+          <strong>2. أيقونة التطبيق الخارجية (APK / PWA)</strong>
+          <div class="row-flex">
+            <div class="preview-mini" id="prev-apk-icon">🛡️</div>
+            <input id="cfg-apk-icon" type="text" placeholder="رابط أيقونة خارجية PNG (512x512)" />
+          </div>
+          <button class="small" id="copy-manifest-btn">نسخ إعدادات manifest.json للتغليف</button>
+          <div id="manifest-msg" class="muted"></div>
+        </div>
+
+        <div class="admin-block">
+          <strong>3. الشريط المتحرك والبانر</strong>
+          <label class="step-row">
+            <input type="checkbox" id="cfg-marquee-on" />
+            <span>إظهار الشريط المتحرك بأعلى الواجهة</span>
+          </label>
+          <div>
+            <label class="admin-label">نص الشريط المتحرك</label>
+            <input id="cfg-marquee-text" type="text" />
+          </div>
+          <label class="step-row">
+            <input type="checkbox" id="cfg-slider-on" />
+            <span>إظهار بانر الصور المتحركة</span>
+          </label>
+          <div>
+            <label class="admin-label">روابط صور البانر (كل رابط بسطر)</label>
+            <textarea id="cfg-slider-urls" rows="3"></textarea>
+          </div>
+        </div>
+
+        <div class="admin-block">
+          <strong>4. وضع الصيانة (إيقاف التطبيق)</strong>
+          <label class="step-row">
+            <input type="checkbox" id="cfg-maint-on" />
+            <span>تفعيل شاشة "التطبيق قيد الصيانة"</span>
+          </label>
+          <div>
+            <label class="admin-label">رسالة الصيانة</label>
+            <textarea id="cfg-maint-msg" rows="2"></textarea>
+          </div>
+        </div>
+
+        <div class="admin-block">
+          <strong>5. إدارة المنصات وأيقوناتها</strong>
+          <div id="admin-platforms-list" style="display:grid; gap:10px;"></div>
+        </div>
+
+        <div class="admin-block">
+          <strong>6. خطوات الأمان وطريقة التفعيل</strong>
+          <select id="admin-step-plat-select"></select>
+          <div id="admin-steps-list" style="display:grid; gap:10px;"></div>
+          <button class="small primary" id="add-step-btn">+ إضافة خطوة جديدة للمنصة</button>
+        </div>
+
+        <div class="grid-2">
+          <button class="primary" id="save-all-btn">حفظ ونشر للجميع</button>
+          <button class="danger" id="reset-all-btn">استعادة الافتراضي</button>
+        </div>
+        <button class="small" id="logout-btn">تسجيل خروج المالك</button>
+        <div id="save-status" class="muted"></div>
+      </div>
+    </section>
+  </div>
+
+  <nav class="bottom-nav" id="bottom-nav">
+    <button class="nav-btn active" data-tab="audit"><span>🛡️</span><span>التدقيق</span></button>
+    <button class="nav-btn" data-tab="links"><span>🔎</span><span>فحص الروابط</span></button>
+    <button class="nav-btn hidden" id="nav-admin-btn" data-tab="admin"><span>⚙️</span><span>التحكم</span></button>
+  </nav>
+
+  <div class="maintenance-overlay hidden" id="maint-overlay">
+    <div class="maintenance-card">
+      <div style="font-size:48px;">🛠️</div>
+      <h2 style="margin:0;">التطبيق قيد الصيانة</h2>
+      <p class="muted" id="maint-overlay-msg">نعمل على تحديث التطبيق لتحسين الحماية والأداء، سنعود قريباً.</p>
+      <button class="small hidden" id="owner-bypass-btn" style="margin-top:8px;">دخول المالك لإلغاء الصيانة</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="login-modal">
+    <div class="modal-card">
+      <div class="section-title">
+        <strong>تسجيل دخول المالك</strong>
+        <button class="small" id="close-login-btn">✕</button>
+      </div>
+      <p class="muted">أدخل بريد وكلمة سر حساب المالك في Firebase Authentication.</p>
+      <input id="login-email" type="email" placeholder="owner@example.com" autocomplete="email" />
+      <input id="login-pass" type="password" placeholder="كلمة السر" autocomplete="current-password" />
+      <button class="primary" id="login-submit-btn">دخول</button>
+      <div id="login-error" class="muted" style="color:#fca5a5;"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyB2tE0XwFobD9F9zuM-30wE4JGGOKTwyrw",
+      authDomain: "feras-apk.firebaseapp.com",
+      projectId: "feras-apk",
+      storageBucket: "feras-apk.firebasestorage.app",
+      messagingSenderId: "533764417732",
+      appId: "1:533764417732:web:2163974034e4641b4f0191",
+      measurementId: "G-CWJT2QNMMK"
+    };
+
+    const CHECK_KEY = 'shield_checks_v2';
+    const DEFAULT_STATE = {
+      name: 'درع الحسابات',
+      desc: 'أداة تدقيق أمان الحسابات وفحص الروابط محلياً بدون طلب كلمات سر.',
+      accent: '#0ea5e9',
+      bg: '#070b14',
+      headerIcon: '🛡️',
+      apkIcon: '',
+      marqueeOn: true,
+      marqueeText: 'مرحباً بك في درع الحسابات — افحص أمان حساباتك والروابط قبل فتحها',
+      sliderOn: true,
+      sliderUrls: [
+        'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=900&q=80',
+        'https://images.unsplash.com/photo-1563986768609-322da13575f3?auto=format&fit=crop&w=900&q=80'
+      ],
+      maintOn: false,
+      maintMsg: 'نعمل على تحديث التطبيق لتحسين الحماية والأداء، سنعود قريباً.',
+      platforms: [
+        { id: 'fb', name: 'فيسبوك', icon: '📘' },
+        { id: 'ig', name: 'إنستغرام', icon: '📸' },
+        { id: 'gg', name: 'جوجل / إيميل', icon: '📧' },
+        { id: 'wa', name: 'واتساب', icon: '💬' }
+      ],
+      steps: {
+        fb: [
+          { id: 'fb1', title: 'تفعيل المصادقة الثنائية عبر تطبيق Authenticator', pts: 35, howto: 'افتح الإعدادات > مركز الحسابات > كلمة السر والأمان > المصادقة الثنائية > اختر تطبيق المصادقة.' },
+          { id: 'fb2', title: 'مراجعة الأجهزة المسجّل دخولها وإخراج الغريبة', pts: 35, howto: 'من مركز الحسابات > كلمة السر والأمان > الأماكن التي سجلت الدخول منها، واضغط تسجيل الخروج لأي جهاز غريب.' },
+          { id: 'fb3', title: 'حفظ رموز الاسترداد الاحتياطية خارج الهاتف', pts: 30, howto: 'داخل إعدادات المصادقة الثنائية اختر طرق إضافية > رموز الاسترداد، واحفظها بمكان آمن.' }
+        ],
+        ig: [
+          { id: 'ig1', title: 'تفعيل المصادقة الثنائية (2FA) بدون SMS', pts: 40, howto: 'الملف الشخصي > القائمة > مركز الحسابات > كلمة السر والأمان > المصادقة الثنائية > تطبيق المصادقة.' },
+          { id: 'ig2', title: 'فحص التطبيقات والمواقع المرتبطة بالحساب', pts: 30, howto: 'الإعدادات > التطبيقات ومواقع الويب، وأزل أي تطبيق لا تستخدمه.' },
+          { id: 'ig3', title: 'تفعيل تنبيهات تسجيل الدخول غير المعروفة', pts: 30, howto: 'مركز الحسابات > كلمة السر والأمان > تنبيهات تسجيل الدخول.' }
+        ],
+        gg: [
+          { id: 'gg1', title: 'تفعيل التحقق بخطوتين وإضافة مفتاح مرور (Passkey)', pts: 40, howto: 'افتح myaccount.google.com > الأمان > التحقق بخطوتين ومفاتيح المرور.' },
+          { id: 'gg2', title: 'تحديث بريد ورقم الاسترداد الخاصين بالحساب', pts: 30, howto: 'من قسم الأمان > طرق يمكننا من خلالها التحقق من هويتك.' },
+          { id: 'gg3', title: 'مراجعة الأجهزة والتطبيقات المتصلة بجوجل', pts: 30, howto: 'من قسم الأمان > أجهزتك وإدارة الوصول التابع لجهات خارجية.' }
+        ],
+        wa: [
+          { id: 'wa1', title: 'تفعيل التحقق بخطوتين (رمز PIN) مع بريد إلكتروني', pts: 50, howto: 'الإعدادات > الحساب > التحقق بخطوتين > تشغيل.' },
+          { id: 'wa2', title: 'مراجعة الأجهزة المرتبطة بواتساب ويب', pts: 25, howto: 'القائمة (⋮) > الأجهزة المرتبطة، وأخرج أي جلسة غير معروفة.' },
+          { id: 'wa3', title: 'قفل التطبيق بالبصمة أو رمز الشاشة', pts: 25, howto: 'الإعدادات > الخصوصية > قفل التطبيق.' }
+        ]
+      }
+    };
+
+    const clone = (o) => JSON.parse(JSON.stringify(o));
+    let state = clone(DEFAULT_STATE);
+    let checks = (() => { try { return JSON.parse(localStorage.getItem(CHECK_KEY) || '{}'); } catch { return {}; } })();
+    let selectedPlat = state.platforms[0].id;
+    let sliderIdx = 0, sliderTimer = null;
+    let openHowTo = {};
+    let isOwner = false;
+    let tapCount = 0, tapTimer = null;
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const configDocRef = doc(db, 'config', 'app');
+
+    const renderIcon = (el, val, fallback = '🛡️') => {
+      const v = (val || '').trim();
+      if (/^(https?:\/\/|data:image\/)/i.test(v)) {
+        el.innerHTML = `<img src="${v}" alt="icon" />`;
+      } else {
+        el.textContent = v || fallback;
+      }
+    };
+
+    function applyThemeAndHeader() {
+      document.documentElement.style.setProperty('--accent', state.accent);
+      document.documentElement.style.setProperty('--bg', state.bg);
+      document.getElementById('meta-theme').content = state.accent;
+      document.getElementById('page-title').textContent = state.name;
+      document.getElementById('meta-desc').content = state.desc;
+      document.getElementById('app-name').textContent = state.name;
+      document.getElementById('app-desc').textContent = state.desc;
+      renderIcon(document.getElementById('app-icon-box'), state.headerIcon, '🛡️');
+      renderIcon(document.getElementById('prev-header-icon'), state.headerIcon, '🛡️');
+      renderIcon(document.getElementById('prev-apk-icon'), state.apkIcon || state.headerIcon, '🛡️');
+
+      document.getElementById('marquee-bar').classList.toggle('hidden', !state.marqueeOn);
+      document.getElementById('marquee-content').textContent = state.marqueeText;
+
+      const sliderEl = document.getElementById('hero-slider');
+      const urls = (state.sliderUrls || []).filter(Boolean);
+      sliderEl.classList.toggle('hidden', !state.sliderOn || urls.length === 0);
+      if (sliderTimer) clearInterval(sliderTimer);
+      if (state.sliderOn && urls.length) {
+        const img = document.getElementById('slider-img');
+        img.src = urls[0];
+        if (urls.length > 1) {
+          sliderIdx = 0;
+          sliderTimer = setInterval(() => {
+            sliderIdx = (sliderIdx + 1) % urls.length;
+            img.src = urls[sliderIdx];
+          }, 3800);
+        }
+      }
+
+      document.getElementById('maint-overlay-msg').textContent = state.maintMsg;
+      const showMaint = !!state.maintOn && !isOwner;
+      document.getElementById('maint-overlay').classList.toggle('hidden', !showMaint);
+      document.getElementById('owner-bypass-btn').classList.toggle('hidden', !showMaint);
+    }
+
+    function renderPlatformsAndAudit() {
+      const grid = document.getElementById('platforms-grid');
+      grid.innerHTML = '';
+      state.platforms.forEach(p => {
+        const btn = document.createElement('button');
+        btn.className = 'plat-btn' + (p.id === selectedPlat ? ' active' : '');
+        const ic = document.createElement('div');
+        ic.className = 'plat-icon';
+        renderIcon(ic, p.icon, '🔒');
+        const txt = document.createElement('span');
+        txt.textContent = p.name;
+        btn.append(ic, txt);
+        btn.addEventListener('click', () => { selectedPlat = p.id; renderPlatformsAndAudit(); });
+        grid.appendChild(btn);
+      });
+
+      const cur = state.platforms.find(p => p.id === selectedPlat) || state.platforms[0];
+      if (!cur) return;
+      document.getElementById('selected-plat-title').textContent = `نسبة أمان ${cur.name}`;
+
+      const list = state.steps[cur.id] || [];
+      const totalPts = list.reduce((sum, s) => sum + (Number(s.pts) || 0), 0) || 1;
+      let earned = 0;
+      const wrap = document.getElementById('steps-list');
+      wrap.innerHTML = '';
+
+      list.forEach(s => {
+        const done = !!checks[s.id];
+        if (done) earned += (Number(s.pts) || 0);
+        const card = document.createElement('div');
+        card.className = 'step-item';
+        const row = document.createElement('label');
+        row.className = 'step-row';
+        row.innerHTML = `<input type="checkbox" ${done ? 'checked' : ''} /> <span><strong>${s.title}</strong> <span class="muted">(${s.pts} نقطة)</span></span>`;
+        row.querySelector('input').addEventListener('change', (e) => {
+          checks[s.id] = e.target.checked;
+          localStorage.setItem(CHECK_KEY, JSON.stringify(checks));
+          renderPlatformsAndAudit();
+        });
+        card.appendChild(row);
+
+        if (!done) {
+          const howBtn = document.createElement('button');
+          howBtn.className = 'small';
+          howBtn.textContent = openHowTo[s.id] ? 'إخفاء الشرح ▲' : 'كيف أفعّلها؟ ❓';
+          howBtn.addEventListener('click', () => { openHowTo[s.id] = !openHowTo[s.id]; renderPlatformsAndAudit(); });
+          card.appendChild(howBtn);
+          if (openHowTo[s.id]) {
+            const box = document.createElement('div');
+            box.className = 'howto-box';
+            box.textContent = s.howto || 'قم بتفعيل هذا الخيار من إعدادات الأمان داخل التطبيق الرسمي.';
+            card.appendChild(box);
+          }
+        }
+        wrap.appendChild(card);
+      });
+
+      const pct = Math.min(100, Math.round((earned / totalPts) * 100));
+      document.getElementById('score-bar').style.width = pct + '%';
+      const badge = document.getElementById('score-badge');
+      badge.textContent = pct + '%';
+      badge.className = 'badge ' + (pct >= 80 ? 'ok' : pct >= 45 ? 'warn' : 'bad');
+    }
+
+    function renderAdminForms() {
+      document.getElementById('cfg-name').value = state.name;
+      document.getElementById('cfg-desc').value = state.desc;
+      document.getElementById('cfg-accent').value = state.accent;
+      document.getElementById('cfg-bg').value = state.bg;
+      document.getElementById('cfg-header-icon').value = state.headerIcon;
+      document.getElementById('cfg-apk-icon').value = state.apkIcon || '';
+      document.getElementById('cfg-marquee-on').checked = !!state.marqueeOn;
+      document.getElementById('cfg-marquee-text').value = state.marqueeText || '';
+      document.getElementById('cfg-slider-on').checked = !!state.sliderOn;
+      document.getElementById('cfg-slider-urls').value = (state.sliderUrls || []).join('\n');
+      document.getElementById('cfg-maint-on').checked = !!state.maintOn;
+      document.getElementById('cfg-maint-msg').value = state.maintMsg || '';
+
+      const platList = document.getElementById('admin-platforms-list');
+      platList.innerHTML = '';
+      state.platforms.forEach((p, idx) => {
+        const box = document.createElement('div');
+        box.className = 'grid-2';
+        box.innerHTML = `
+          <div><label class="admin-label">اسم المنصة</label><input data-f="name" value="${p.name}" /></div>
+          <div><label class="admin-label">أيقونة</label><input data-f="icon" value="${p.icon}" /></div>
+        `;
+        box.querySelectorAll('input').forEach(inp => inp.addEventListener('input', () => { state.platforms[idx][inp.dataset.f] = inp.value; }));
+        platList.appendChild(box);
+      });
+
+      const sel = document.getElementById('admin-step-plat-select');
+      const prev = sel.value || selectedPlat;
+      sel.innerHTML = state.platforms.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+      if (state.platforms.some(p => p.id === prev)) sel.value = prev;
+      renderAdminStepsEditor(sel.value);
+    }
+
+    function renderAdminStepsEditor(pid) {
+      const wrap = document.getElementById('admin-steps-list');
+      wrap.innerHTML = '';
+      const list = state.steps[pid] || [];
+      list.forEach((s, idx) => {
+        const box = document.createElement('div');
+        box.style.cssText = 'border:1px solid var(--border); padding:10px; border-radius:10px; display:grid; gap:6px; background:#070b14;';
+        box.innerHTML = `
+          <input data-f="title" value="${s.title}" placeholder="عنوان الخطوة" />
+          <div class="row-flex">
+            <input type="number" data-f="pts" value="${s.pts}" placeholder="النقاط" style="max-width:110px;" />
+            <button class="small danger" type="button">حذف</button>
+          </div>
+          <textarea data-f="howto" rows="2" placeholder="شرح كيف يفعلها المستخدم">${s.howto || ''}</textarea>
+        `;
+        box.querySelectorAll('input, textarea').forEach(el => {
+          el.addEventListener('input', () => { s[el.dataset.f] = el.dataset.f === 'pts' ? Number(el.value) || 0 : el.value; });
+        });
+        box.querySelector('button.danger').addEventListener('click', () => { list.splice(idx, 1); renderAdminStepsEditor(pid); });
+        wrap.appendChild(box);
+      });
+    }
+
+    function checkUrl(raw) {
+      const out = document.getElementById('url-result');
+      const val = raw.trim();
+      if (!val) { out.innerHTML = '<span class="badge warn">أدخل رابطاً أولاً</span>'; return; }
+      let parsed;
+      try { parsed = new URL(/^https?:\/\//i.test(val) ? val : 'https://' + val); }
+      catch { out.innerHTML = '<span class="badge bad">صيغة رابط غير صالحة</span>'; return; }
+
+      const host = parsed.hostname.toLowerCase();
+      let risk = 0;
+      const notes = [];
+      if (parsed.protocol !== 'https:') { risk += 35; notes.push('الرابط لا يستخدم بروتوكول HTTPS المشفّر.'); }
+      if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) { risk += 45; notes.push('يستخدم عنوان IP مباشر بدل اسم نطاق معروف.'); }
+      if (host.includes('xn--')) { risk += 35; notes.push('يحتوي على Punycode (قد يُستخدم لانتحال حروف نطاق مشهور).'); }
+      if (/(login|verify|security|update|free|gift|meta|insta|fb|whatsapp).*\.(xyz|top|click|tk|gq|ml|cf|zip)$/i.test(host)) {
+        risk += 45; notes.push('يجمع بين كلمات حساسة وامتداد نطاق عالي الخطورة.');
+      }
+      if (val.includes('@') || parsed.pathname.length > 85) { risk += 25; notes.push('بنية الرابط مشبوهة أو طويلة جداً.'); }
+
+      const cls = risk >= 50 ? 'bad' : risk >= 25 ? 'warn' : 'ok';
+      const label = risk >= 50 ? 'مشتبه به بشدة ⚠️' : risk >= 25 ? 'يحتاج حذراً' : 'لا توجد علامات خطر واضحة ✓';
+      out.innerHTML = `
+        <div style="margin-top:8px; display:grid; gap:8px;">
+          <div><span class="badge ${cls}">${label} (${risk}/100)</span></div>
+          ${notes.length ? `<ul style="margin:0; padding-right:18px; color:var(--muted); font-size:13px;">${notes.map(n => `<li>${n}</li>`).join('')}</ul>` : '<p class="muted">لم يعثر الفحص المحلي على أنماط تصيّد شائعة.</p>'}
+        </div>
+      `;
+    }
+
+    function switchTab(tab) {
+      if (tab === 'admin' && !isOwner) return;
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      ['audit', 'links', 'admin'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab));
+    }
+
+    document.getElementById('app-icon-box').addEventListener('click', () => {
+      tapCount++;
+      clearTimeout(tapTimer);
+      tapTimer = setTimeout(() => { tapCount = 0; }, 1600);
+      if (tapCount >= 5) {
+        tapCount = 0;
+        if (isOwner) switchTab('admin');
+        else document.getElementById('login-modal').classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('owner-bypass-btn').addEventListener('click', () => {
+      document.getElementById('login-modal').classList.remove('hidden');
+    });
+    document.getElementById('close-login-btn').addEventListener('click', () => {
+      document.getElementById('login-modal').classList.add('hidden');
+      document.getElementById('login-error').textContent = '';
+    });
+
+    document.getElementById('login-submit-btn').addEventListener('click', async () => {
+      const email = document.getElementById('login-email').value.trim();
+      const pass = document.getElementById('login-pass').value;
+      const errEl = document.getElementById('login-error');
+      errEl.textContent = '';
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+        document.getElementById('login-modal').classList.add('hidden');
+      } catch (e) {
+        errEl.textContent = 'فشل الدخول: تأكد من البريد وكلمة السر.';
+      }
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+      await signOut(auth);
+      switchTab('audit');
+    });
+
+    onAuthStateChanged(auth, (user) => {
+      isOwner = !!user;
+      document.getElementById('nav-admin-btn').classList.toggle('hidden', !isOwner);
+      document.getElementById('bottom-nav').classList.toggle('owner-mode', isOwner);
+      if (isOwner) {
+        document.getElementById('owner-email-badge').textContent = user.email || 'متصل';
+        renderAdminForms();
+      } else if (!document.getElementById('tab-admin').classList.contains('hidden')) {
+        switchTab('audit');
+      }
+      applyThemeAndHeader();
+    });
+
+    onSnapshot(configDocRef, (snap) => {
+      if (snap.exists()) {
+        state = Object.assign(clone(DEFAULT_STATE), snap.data());
+        applyThemeAndHeader();
+        renderPlatformsAndAudit();
+        if (isOwner) renderAdminForms();
+      }
+    }, () => {
+      applyThemeAndHeader();
+      renderPlatformsAndAudit();
+    });
+
+    document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+    document.getElementById('check-url-btn').addEventListener('click', () => checkUrl(document.getElementById('url-input').value));
+    document.getElementById('admin-step-plat-select').addEventListener('change', (e) => renderAdminStepsEditor(e.target.value));
+
+    document.getElementById('add-step-btn').addEventListener('click', () => {
+      const pid = document.getElementById('admin-step-plat-select').value;
+      if (!state.steps[pid]) state.steps[pid] = [];
+      state.steps[pid].push({ id: pid + '_' + Date.now(), title: 'خطوة أمان جديدة', pts: 20, howto: 'اشرح هنا كيف يفعّل المستخدم هذه الخطوة.' });
+      renderAdminStepsEditor(pid);
+    });
+
+    document.getElementById('cfg-header-file').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.getElementById('cfg-header-icon').value = reader.result;
+        renderIcon(document.getElementById('prev-header-icon'), reader.result);
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('copy-manifest-btn').addEventListener('click', () => {
+      const iconUrl = document.getElementById('cfg-apk-icon').value.trim() || 'icon-512.png';
+      const manifestObj = {
+        name: document.getElementById('cfg-name').value.trim() || state.name,
+        short_name: (document.getElementById('cfg-name').value.trim() || state.name).slice(0, 12),
+        description: document.getElementById('cfg-desc').value.trim() || state.desc,
+        start_url: './index.html',
+        display: 'standalone',
+        background_color: document.getElementById('cfg-bg').value,
+        theme_color: document.getElementById('cfg-accent').value,
+        icons: [{ src: iconUrl, sizes: '512x512', type: 'image/png' }]
+      };
+      navigator.clipboard?.writeText(JSON.stringify(manifestObj, null, 2));
+      document.getElementById('manifest-msg').textContent = 'تم نسخ إعدادات manifest.json إلى الحافظة.';
+    });
+
+    document.getElementById('save-all-btn').addEventListener('click', async () => {
+      if (!isOwner) return;
+      state.name = document.getElementById('cfg-name').value.trim() || DEFAULT_STATE.name;
+      state.desc = document.getElementById('cfg-desc').value.trim() || DEFAULT_STATE.desc;
+      state.accent = document.getElementById('cfg-accent').value;
+      state.bg = document.getElementById('cfg-bg').value;
+      state.headerIcon = document.getElementById('cfg-header-icon').value.trim() || '🛡️';
+      state.apkIcon = document.getElementById('cfg-apk-icon').value.trim();
+      state.marqueeOn = document.getElementById('cfg-marquee-on').checked;
+      state.marqueeText = document.getElementById('cfg-marquee-text').value;
+      state.sliderOn = document.getElementById('cfg-slider-on').checked;
+      state.sliderUrls = document.getElementById('cfg-slider-urls').value.split('\n').map(u => u.trim()).filter(Boolean);
+      state.maintOn = document.getElementById('cfg-maint-on').checked;
+      state.maintMsg = document.getElementById('cfg-maint-msg').value.trim() || DEFAULT_STATE.maintMsg;
+
+      const statusEl = document.getElementById('save-status');
+      try {
+        await setDoc(configDocRef, state, { merge: true });
+        statusEl.style.color = '#86efac';
+        statusEl.textContent = 'تم حفظ ونشر التعديلات للجميع بنجاح.';
+      } catch (e) {
+        statusEl.style.color = '#fca5a5';
+        statusEl.textContent = 'تعذر الحفظ: تحقق من صلاحيات Firestore.';
+      }
+    });
+
+    document.getElementById('reset-all-btn').addEventListener('click', async () => {
+      if (!isOwner || !confirm('هل تريد استعادة الإعدادات الافتراضية ونشرها؟')) return;
+      state = clone(DEFAULT_STATE);
+      await setDoc(configDocRef, state);
+      renderAdminForms();
+    });
+
+    applyThemeAndHeader();
+    renderPlatformsAndAudit();
+  </script>
+</body>
+</html>
